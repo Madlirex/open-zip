@@ -3,4 +3,6 @@ project(open_zip)
 
 set(CMAKE_CXX_STANDARD 20)
 
-add_executable(open_zip main.cpp)
+add_executable(open_zip src/main.cpp
+        src/io/file_utils.cpp
+        src/io/file_utils.hpp)
