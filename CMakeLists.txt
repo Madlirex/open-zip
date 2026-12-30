@@ -5,4 +5,6 @@ set(CMAKE_CXX_STANDARD 20)
 
 add_executable(open_zip src/main.cpp
         src/io/file_utils.cpp
-        src/io/file_utils.hpp)
+        src/io/file_utils.hpp
+        src/compression/lzss.cpp
+        src/compression/lzss.hpp)
