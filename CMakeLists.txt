@@ -7,6 +7,8 @@ add_executable(open_zip src/main.cpp
         src/io/file_utils.cpp
         src/io/file_utils.hpp
         src/compression/lzss.cpp
-        src/compression/lzss.hpp)
+        src/compression/lzss.hpp
+        src/data/byte_helpers.cpp
+        src/data/byte_helpers.hpp)
 
 target_include_directories(open_zip PRIVATE src)
