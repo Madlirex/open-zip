@@ -45,9 +45,59 @@ std::vector<uint8_t> compress_lzss(const std::vector<uint8_t>& input)
     int bit_count {0};
 
     std::vector<uint8_t> token_buffer;
-    std::vector<uint8_t> compressed_output;
 
-    while (pos < orig_size) {}
+    const auto header {to_bytes(orig_size)};
+    std::vector compressed_output(header.begin(), header.end());
+
+    while (pos < orig_size)
+    {
+        size_t best_offset {0};
+        size_t best_length {0};
+
+        const size_t window_start {pos > MAX_OFFSET ? pos - MAX_OFFSET : 0};
+        for (size_t i {window_start}; i < pos; ++i)
+        {
+            size_t current_length {0};
+            while (pos + current_length < orig_size && current_length < MAX_LENGTH && input[i + current_length] == input
+                [pos + current_length]) { ++current_length; }
+
+            if (current_length > best_length)
+            {
+                best_length = current_length;
+                best_offset = pos - i;
+            }
+        }
+
+        if (best_length >= MIN_LENGTH)
+        {
+            byte_flag |= static_cast<uint8_t>(1 << (7 - bit_count));
+            for (const uint16_t packed {
+                     static_cast<uint16_t>(((best_offset - 1) << 4) | (best_length - MIN_LENGTH & LENGTH_MASK))
+                 }; const auto byte : to_bytes(packed)) { token_buffer.push_back(byte); }
+            pos += best_length;
+        }
+        else
+        {
+            token_buffer.push_back(input[pos]);
+            ++pos;
+        }
+        ++bit_count;
+
+        if (bit_count == 8)
+        {
+            compressed_output.push_back(byte_flag);
+            compressed_output.insert(compressed_output.end(), token_buffer.begin(), token_buffer.end());
+            token_buffer.clear();
+            byte_flag = 0;
+            bit_count = 0;
+        }
+    }
+
+    if (bit_count > 0)
+    {
+        compressed_output.push_back(byte_flag);
+        compressed_output.insert(compressed_output.end(), token_buffer.begin(), token_buffer.end());
+    }
 
     return compressed_output;
 }
