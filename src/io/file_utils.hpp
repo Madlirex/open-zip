@@ -2,9 +2,10 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace io
 {
-void save_file(const std::filesystem::path& path, std::string_view text);
-[[nodiscard]] std::string read_file(const std::filesystem::path& path);
+void save_file(const std::filesystem::path& path, const std::vector<uint8_t>& data);
+[[nodiscard]] std::vector<uint8_t> read_file(const std::filesystem::path& path);
 }

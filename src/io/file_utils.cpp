@@ -8,19 +8,20 @@
 namespace io
 {
 namespace fs = std::filesystem;
-void save_file(const std::filesystem::path& path, std::string_view text)
+
+void save_file(const std::filesystem::path& path, const std::vector<uint8_t>& data)
 {
     if (path.has_parent_path()) { fs::create_directories(path.parent_path()); }
 
     std::ofstream file(path, std::ios::binary);
     if (!file) { throw std::runtime_error("Failed to open file for writing: " + path.string()); }
 
-    file.write(text.data(), static_cast<std::streamsize>(text.size()));
+    file.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
 
     if (!file) { throw std::runtime_error("Failed while writing to file: " + path.string()); }
 }
 
-std::string read_file(const std::filesystem::path& path)
+std::vector<uint8_t> read_file(const std::filesystem::path& path)
 {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
 
@@ -29,10 +30,10 @@ std::string read_file(const std::filesystem::path& path)
     const auto size = file.tellg();
     if (size < 0) { throw std::runtime_error("Failed to determine size of file: " + path.string()); }
 
-    std::string content(size, '\0');
+    std::vector<uint8_t> content(size);
     file.seekg(0, std::ios::beg);
 
-    if (!content.empty() && !file.read(content.data(), size))
+    if (!content.empty() && !file.read(reinterpret_cast<char*>(content.data()), size))
     {
         throw std::runtime_error("Failed while reading file: " + path.string());
     }

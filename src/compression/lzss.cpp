@@ -153,10 +153,7 @@ std::vector<uint8_t> decompress_lzss(const std::vector<uint8_t>& input)
             if (offset > decompressed_output.size()) { throw std::runtime_error("[LZSS] Invalid match offset"); }
 
             size_t copy_start {decompressed_output.size() - offset};
-            for (size_t i {0}; i < length; ++i)
-            {
-                decompressed_output.push_back(decompressed_output[copy_start + i]);
-            }
+            for (size_t i {0}; i < length; ++i) { decompressed_output.push_back(decompressed_output[copy_start + i]); }
 
             pos += 2;
         }

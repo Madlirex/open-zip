@@ -7,7 +7,8 @@
 #include "compression/lzss.hpp"
 #include "io/file_utils.hpp"
 
-namespace {
+namespace
+{
 void print_hex(const std::vector<uint8_t>& data)
 {
     for (const uint8_t b : data)
@@ -20,9 +21,8 @@ void print_hex(const std::vector<uint8_t>& data)
 
 int main()
 {
-    const std::string text {io::read_file("data/test.txt")};
-    const std::vector<uint8_t> input(text.begin(), text.end());
-
+    const std::vector input {io::read_file("data/test.txt")};
+    const std::string text(input.begin(), input.end());
     const auto compressed = compression::compress_lzss(input);
 
     std::cout << "Original size: " << input.size() << " bytes\n";
@@ -33,7 +33,7 @@ int main()
     const auto decompressed = compression::decompress_lzss(compressed);
 
     std::cout << "Sizes match? " << std::boolalpha << (input.size() == decompressed.size()) << '\n';
-    const std::string decompressed_text (decompressed.begin(), decompressed.end());
+    const std::string decompressed_text(decompressed.begin(), decompressed.end());
 
     std::cout << "Content matches? " << std::boolalpha << (text == decompressed_text) << '\n';
     std::cout << decompressed_text;
