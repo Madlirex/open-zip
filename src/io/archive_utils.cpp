@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <stdexcept>
+#include <span>
 
 #include "file_utils.hpp"
 #include "data/byte_helpers.hpp"
@@ -13,6 +14,13 @@ namespace
 {
 constexpr uint16_t IS_FILE_MASK {0x8000};
 constexpr uint16_t PATH_LEN_MASK = static_cast<uint16_t>(~IS_FILE_MASK);
+
+struct ArchiveEntry
+{
+    std::filesystem::path rel_path;
+    uint64_t file_size;
+    bool is_file;
+};
 }
 
 namespace io
@@ -35,10 +43,7 @@ std::vector<uint8_t> archive_dir(const std::filesystem::path& dir)
                 entries.push_back(entry);
         }
     }
-    else
-    {
-        entries.emplace_back(clean_dir);
-    }
+    else { entries.emplace_back(clean_dir); }
 
     size_t dict_bytes {8};
     size_t payload_bytes {0};
@@ -87,5 +92,67 @@ std::vector<uint8_t> archive_dir(const std::filesystem::path& dir)
     }
 
     return archive;
+}
+
+void extract_archive(const std::filesystem::path& root, const std::vector<uint8_t>& data)
+{
+    if (!fs::exists(root)) { fs::create_directories(root); }
+    else if (!fs::is_directory(root))
+    {
+        throw std::runtime_error("[ARCHIVE] Can't extract to a file, only to a directory");
+    }
+
+    if (data.size() < 8)
+        throw std::runtime_error("[ARCHIVE] Invalid data to extract");
+
+    const size_t count = data::btoull(&data[0]);
+    size_t pos {8};
+
+    std::vector<ArchiveEntry> entries;
+    entries.reserve(count);
+
+    for (size_t i {0}; i < count; ++i)
+    {
+        if (pos + 2 > data.size())
+            throw std::runtime_error("[ARCHIVE] Truncated entry header");
+
+        const size_t path_info = data::btous(&data[pos]);
+        const size_t path_len = path_info & PATH_LEN_MASK;
+        const bool is_file = (path_info & IS_FILE_MASK) != 0;
+        pos += 2;
+
+        if (pos + path_len > data.size())
+            throw std::runtime_error("[ARCHIVE] Truncated entry path");
+
+        const std::string rel_str(reinterpret_cast<const char*>(&data[pos]), path_len);
+        pos += path_len;
+
+        uint64_t file_size {0};
+        if (is_file)
+        {
+            if (pos + 8 > data.size())
+                throw std::runtime_error("[ARCHIVE] Truncated file size");
+
+            file_size = data::btoull(&data[pos]);
+            pos += 8;
+        }
+
+        entries.push_back({.rel_path = fs::path(rel_str), .file_size = file_size, .is_file = is_file});
+    }
+
+    for (const auto& entry : entries)
+    {
+        const fs::path full_path = root / entry.rel_path;
+
+        if (!entry.is_file) { fs::create_directories(full_path); }
+        else
+        {
+            if (pos + entry.file_size > data.size())
+                throw std::runtime_error("[ARCHIVE] Truncated file payload: " + entry.rel_path.string());
+
+            save_file(full_path, std::span(data).subspan(pos, entry.file_size));
+            pos += entry.file_size;
+        }
+    }
 }
 }
