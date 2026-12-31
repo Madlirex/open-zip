@@ -1,10 +1,10 @@
 #include <iostream>
-#include <string>
 #include <vector>
 #include <cstdint>
 #include <iomanip>
 #include <chrono>
 
+#include "compression/lzss.hpp"
 #include "io/archive_utils.hpp"
 #include "io/file_utils.hpp"
 
@@ -22,12 +22,17 @@ namespace
 
 int main()
 {
-    auto start = std::chrono::steady_clock::now();
     const auto archived = io::archive_dir("data");
-    auto end = std::chrono::steady_clock::now();
-    std::chrono::duration<double> elapsed = end - start;
+    std::cout << archived.size() << std::endl;
 
-    std::cout << "Archiving took " << elapsed.count() << " seconds\n";
-    io::save_file("archive.arch", archived);
-    print_hex(archived);
+    const auto compressed = compression::compress_lzss(archived);
+    io::save_file("archive.arch", compressed);
+
+    const auto decompressed = compression::decompress_lzss(io::read_file("archive.arch"));
+    io::extract_archive("extracted", decompressed);
+
+    const auto text1 = io::read_file("data/test.txt");
+    const auto text2 = io::read_file("extracted/data/test.txt");
+
+    std::cout << std::boolalpha << (text1 == text2) << std::endl;
 }
