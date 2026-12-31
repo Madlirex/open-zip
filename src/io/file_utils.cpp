@@ -1,6 +1,7 @@
 #include "file_utils.hpp"
 
 #include <filesystem>
+#include <span>
 #include <stdexcept>
 #include <fstream>
 #include <string>
@@ -9,7 +10,7 @@ namespace io
 {
 namespace fs = std::filesystem;
 
-void save_file(const std::filesystem::path& path, const std::vector<uint8_t>& data)
+void save_file(const std::filesystem::path& path, const std::span<const uint8_t>& data)
 {
     if (path.has_parent_path()) { fs::create_directories(path.parent_path()); }
 
